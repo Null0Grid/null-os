@@ -75,6 +75,34 @@ A ring crossed by two parallel slashes (echoes the Null Grid `//` family mark).
 | USB | Live persistence (`tools/make-usb.sh` adds the partition) |
 | Live session | User `user` / `live`, auto-login straight into Plasma |
 
+## Installer steps
+
+Calamares runs these steps in order. The six new steps were designed on the
+"Null OS Installer Steps" canvas (https://claude.ai/artifact/8scwft55PfKmC9vjF82jqM).
+Every screen uses the same layout: step list on the left (done = green check,
+current = cyan), step number in pink VT323, Silkscreen title, Back / Next.
+
+Welcome → Location → Keyboard → Partitions → Users → **Edition** → **Browser** → **Look** → **Apps** → **Experimental** → **Security** → **Summary** → Install
+
+| Step | What it does |
+|---|---|
+| Edition | Minimal or Full (the existing netinstall page). Sets what the later steps preselect |
+| **Browser** (07) | One flat grid of 28 browsers, each with its real logo, no categories. Null Grid is always installed, locked, and the default. Full preselects Chrome, Brave, Zen, Tor Browser; Minimal preselects nothing else. Browsers with no ARM64 build are greyed out on ARM64 with an "x64" tag. Install step only (not in Null OS Extras) |
+| **Look** (08) | Display mode: Focus (default), Fun (experiment), Whiteout (coming next), each with a wallpaper preview. Icon theme: NullLine Focus, NullLine Fun, NullLine Whiteout or Original. The icon theme follows the display mode unless the user picks one. Both can be changed later in Null OS Settings |
+| **Apps** (09) | Checklist with the Edition's picks ticked: Code (VS Code, VSCodium), AI (Claude, ChatGPT preview, Ollama), Office and notes (LibreOffice, Obsidian), Creative (GIMP, Inkscape, Krita, DaVinci Resolve x64), Network and tools (Docker + Compose, Remmina, Wireshark, VirtualBox x64), Proton (VPN, Pass, Mail), Media (VLC). No Adobe (no Linux version) |
+| **Experimental** (10) | Early Null projects, each its own package and removable: **Null//Short** (arrow-code launcher, on by default) and **NULL // PLAY** (Gamer Mode). Tyler stays hidden here |
+| **Security** (11) | Switches for firewall (block incoming except SSH), SSH server (root login stays off) and automatic security updates; optional SSH public key pasted into the user's authorized_keys |
+| **Summary** (12) | Packet (happy, BT-0443) beside cards for System, Browsers (logos), Look, Apps, Experimental and Security, each with an Edit link back to its step. Warns that installing erases the chosen disk. "Install Null OS" button |
+
+### Browser list
+
+The browser step and its packages come from one file,
+`config/includes.chroot/usr/share/null-os/browsers.yaml`. Logos live next to it
+in `browser-logos/` (96 px PNGs, fetched from each project's own repo or an open
+icon set at build time by `tools/fetch-browser-logos.sh`, bundled in the ISO so the
+step works offline). Third-party apt repos and their keys are added only for
+browsers the user ticks; Flatpak browsers turn on Flathub if it is off.
+
 ## Status (1.2.1, verified in a VM on every build)
 
 Working: Null OS boot menu, glitch startup animation, live auto-login into

@@ -1,0 +1,229 @@
+# Browsers offered on the installer's Browser step (see DESIGN.md, "Installer steps").
+# One flat list, shown in this order. Null Grid is always installed and is the default.
+#
+# source:  apt      = Debian package
+#          apt-repo = vendor apt repo (repo + key added only if the browser is picked)
+#          flatpak  = Flathub app id
+#          deb-url  = latest .deb from a GitHub release
+#          tarball  = vendor tarball, unpacked to /opt
+#          build    = built from source after install (long; the step warns first)
+# arch:    architectures with a build; others are greyed out on that ISO
+# full:    preselected when the Full edition is chosen
+# tag:     small label on the tile (DEFAULT, NIGHTLY, ALPHA)
+
+browsers:
+  - id: nullgrid
+    name: Null Grid
+    logo: nullgrid.png
+    source: deb-url
+    package: Null0Grid/null-grid
+    arch: [amd64, arm64]
+    locked: true
+    default: true
+    tag: DEFAULT
+
+  - id: firefox
+    name: Firefox
+    logo: firefox.png
+    source: apt-repo
+    repo: mozilla
+    package: firefox
+    arch: [amd64, arm64]
+
+  - id: firefoxnightly
+    name: Firefox Nightly
+    logo: firefoxnightly.png
+    source: apt-repo
+    repo: mozilla
+    package: firefox-nightly
+    arch: [amd64, arm64]
+    tag: NIGHTLY
+
+  - id: chrome
+    name: Google Chrome
+    logo: chrome.png
+    source: apt-repo
+    repo: google-chrome
+    package: google-chrome-stable
+    arch: [amd64]
+    full: true
+
+  - id: chromium
+    name: Chromium
+    logo: chromium.png
+    source: apt
+    package: chromium
+    arch: [amd64, arm64]
+
+  - id: edge
+    name: Microsoft Edge
+    logo: edge.png
+    source: apt-repo
+    repo: microsoft-edge
+    package: microsoft-edge-stable
+    arch: [amd64]
+
+  - id: brave
+    name: Brave
+    logo: brave.png
+    source: apt-repo
+    repo: brave
+    package: brave-browser
+    arch: [amd64, arm64]
+    full: true
+
+  - id: opera
+    name: Opera
+    logo: opera.png
+    source: apt-repo
+    repo: opera
+    package: opera-stable
+    arch: [amd64]
+
+  - id: vivaldi
+    name: Vivaldi
+    logo: vivaldi.png
+    source: apt-repo
+    repo: vivaldi
+    package: vivaldi-stable
+    arch: [amd64, arm64]
+
+  - id: zen
+    name: Zen Browser
+    logo: zen.png
+    source: flatpak
+    package: app.zen_browser.zen
+    arch: [amd64, arm64]
+    full: true
+
+  - id: floorp
+    name: Floorp
+    logo: floorp.png
+    source: flatpak
+    package: one.ablaze.floorp
+    arch: [amd64, arm64]
+
+  - id: librewolf
+    name: LibreWolf
+    logo: librewolf.png
+    source: apt-repo
+    repo: librewolf        # via extrepo
+    package: librewolf
+    arch: [amd64, arm64]
+
+  - id: waterfox
+    name: Waterfox
+    logo: waterfox.png
+    source: flatpak
+    package: net.waterfox.waterfox
+    arch: [amd64]
+
+  - id: helium
+    name: Helium
+    logo: helium.png
+    source: apt-repo
+    repo: helium
+    package: helium-bin
+    arch: [amd64]          # TODO: confirm arm64 package in the helium-linux repo
+
+  - id: tor
+    name: Tor Browser
+    logo: tor.png
+    source: apt
+    package: torbrowser-launcher   # contrib
+    arch: [amd64]
+    full: true
+
+  - id: mullvad
+    name: Mullvad Browser
+    logo: mullvad.png
+    source: apt-repo
+    repo: mullvad
+    package: mullvad-browser
+    arch: [amd64]
+
+  - id: ungoogled
+    name: Ungoogled Chromium
+    logo: ungoogled.png
+    source: flatpak
+    package: io.github.ungoogled_software.ungoogled_chromium
+    arch: [amd64, arm64]
+
+  - id: thorium
+    name: Thorium
+    logo: thorium.png
+    source: deb-url
+    package: Alex313031/thorium
+    arch: [amd64]          # TODO: confirm arm64 .deb
+
+  - id: yandex
+    name: Yandex Browser
+    logo: yandex.png
+    source: apt-repo
+    repo: yandex
+    package: yandex-browser-stable
+    arch: [amd64]
+
+  - id: palemoon
+    name: Pale Moon
+    logo: palemoon.png
+    source: tarball
+    package: palemoon
+    arch: [amd64]
+
+  - id: seamonkey
+    name: SeaMonkey
+    logo: seamonkey.png
+    source: tarball
+    package: seamonkey
+    arch: [amd64]
+
+  - id: gnomeweb
+    name: GNOME Web
+    logo: gnomeweb.png
+    source: apt
+    package: epiphany-browser
+    arch: [amd64, arm64]
+
+  - id: falkon
+    name: Falkon
+    logo: falkon.png
+    source: apt
+    package: falkon
+    arch: [amd64, arm64]
+
+  - id: konqueror
+    name: Konqueror
+    logo: konqueror.png
+    source: apt
+    package: konqueror
+    arch: [amd64, arm64]
+
+  - id: qutebrowser
+    name: qutebrowser
+    logo: qutebrowser.png
+    source: apt
+    package: qutebrowser
+    arch: [amd64, arm64]
+
+  - id: nyxt
+    name: Nyxt
+    logo: nyxt.png
+    source: flatpak
+    package: engineer.atlas.Nyxt
+    arch: [amd64]          # TODO: confirm arm64 on Flathub
+
+  - id: ladybird
+    name: Ladybird
+    logo: ladybird.png
+    source: build
+    package: LadybirdBrowser/ladybird
+    arch: [amd64, arm64]
+    tag: ALPHA
+
+  - id: lynx
+    name: Lynx
+    logo: lynx.png
+    source: apt
+    package: lynx
+    arch: [amd64, arm64]
