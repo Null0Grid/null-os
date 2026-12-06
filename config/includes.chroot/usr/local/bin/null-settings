@@ -1,26 +1,112 @@
-#!/bin/sh
+#!/bin/bash
 # Null OS Settings: options for Null OS's own features.
-CONF="$HOME/.config/null-os/shortcuts.conf"
-mkdir -p "$(dirname "$CONF")"
-get() { sed -n "s/^$1=//p" "$CONF" 2>/dev/null | tail -n 1; }
-ASK=$(get ask); ASK=${ASK:-true}
-STYLE=$(get icon_style); STYLE=${STYLE:-original}
+#   Display mode       Focus / Fun / Whiteout (downloads the mode's packs)
+#   Icon theme         follow the mode, a NullLine theme, or Original
+#   Wallpapers & icons add or remove any Null OS art pack
+#   Desktop shortcuts  icon style and the "Add to desktop?" prompt
+TITLE="Null OS Settings"
+LOOK="$HOME/.config/null-os/look.conf"
+SC_CONF="$HOME/.config/null-os/shortcuts.conf"
 
+dlg() { kdialog --title "$TITLE" --icon null-os "$@"; }
 on() { [ "$1" = "$2" ] && echo on || echo off; }
-CHOICE=$(kdialog --title "Null OS Settings" --icon null-os \
-  --radiolist "Desktop shortcut icons" \
-  original "Original app icons (Steam looks like Steam)" "$(on "$STYLE" original)" \
-  nullline "NullLine white (matches Null OS)" "$(on "$STYLE" nullline)") || exit 0
+lookget() { sed -n "s/^$1 *= *//p" "$LOOK" 2>/dev/null | tail -n 1; }
+installed() { dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'installed$'; }
 
-if kdialog --title "Null OS Settings" --icon null-os \
-     --yesno "When a new app is installed, ask whether to add it to the desktop?" \
-     --yes-label "Ask" --no-label "Don't ask" \
-     $( [ "$ASK" = true ] || echo --default "Don't ask" ); then
-  NEWASK=true
-else
-  NEWASK=false
-fi
+display_mode() {
+  local cur; cur=$(lookget mode); cur=${cur:-focus}
+  local pick
+  pick=$(dlg --radiolist "Display mode (wallpapers and matching icons)" \
+    focus    "Focus Mode — dark Neon Lab (default)"     "$(on "$cur" focus)" \
+    fun      "Fun Mode — pastel light (experiment)"     "$(on "$cur" fun)" \
+    whiteout "Whiteout Mode — black and white only"     "$(on "$cur" whiteout)") || return
+  [ "$pick" = "$cur" ] && installed "null-wallpapers-$pick" && return
+  null-look mode "$pick" && dlg --passivepopup "Display mode: $pick" 3
+}
 
-printf '[shortcuts]\nask=%s\nicon_style=%s\n' "$NEWASK" "$CHOICE" > "$CONF"
-null-shortcuts --restyle >/dev/null 2>&1
-kdialog --title "Null OS Settings" --icon null-os --passivepopup "Saved" 3
+icon_theme() {
+  local cur; cur=$(lookget icons); cur=${cur:-follow}
+  local pick
+  pick=$(dlg --radiolist "App icons" \
+    follow   "Match my display mode (recommended)" "$(on "$cur" follow)" \
+    focus    "NullLine Focus — white lines"         "$(on "$cur" focus)" \
+    fun      "NullLine Fun — blue and pink tiles"   "$(on "$cur" fun)" \
+    whiteout "NullLine Whiteout — black lines"      "$(on "$cur" whiteout)" \
+    original "Original — each app's own icon"       "$(on "$cur" original)") || return
+  null-look icons "$pick" && dlg --passivepopup "Icons: $pick" 3
+}
+
+packs() {
+  local items=() pkg desc
+  while IFS='|' read -r pkg desc; do
+    items+=("$pkg" "$desc" "$(installed "$pkg" && echo on || echo off)")
+  done <<'EOF'
+null-wallpapers-focus|Focus wallpapers (6, dark)
+null-wallpapers-anime|Focus anime pack (2)
+null-wallpapers-fun|Fun wallpapers (6, pastel)
+null-wallpapers-whiteout|Whiteout wallpapers (6, black and white)
+null-icons-focus|NullLine Focus icons
+null-icons-fun|NullLine Fun icons
+null-icons-whiteout|NullLine Whiteout icons
+EOF
+  local chosen
+  chosen=$(dlg --separate-output --checklist "Wallpaper and icon packs (downloaded from GitHub)" "${items[@]}") || return
+  local add=() del=() i
+  for ((i = 0; i < ${#items[@]}; i += 3)); do
+    pkg=${items[i]}
+    if grep -qx "$pkg" <<<"$chosen"; then
+      installed "$pkg" || add+=("$pkg")
+    else
+      installed "$pkg" && del+=("$pkg")
+    fi
+  done
+  [ ${#add[@]} -gt 0 ] && { null-look add "${add[@]}" || dlg --error "Download failed. Check your internet connection."; }
+  [ ${#del[@]} -gt 0 ] && null-look remove "${del[@]}"
+  [ ${#add[@]} -gt 0 ] || [ ${#del[@]} -gt 0 ] && dlg --passivepopup "Packs updated" 3
+}
+
+wallpaper() {
+  local items=() line id name
+  while IFS= read -r line; do
+    case $line in
+      "      Null-"*) id=$(awk '{print $1}' <<<"$line"); name=${line#*"$id"}
+                      [ -d "/usr/share/wallpapers/$id" ] && items+=("$id" "${name#"${name%%[! ]*}"}") ;;
+    esac
+  done < <(null-look list)
+  [ ${#items[@]} -eq 0 ] && { dlg --sorry "No Null OS wallpaper packs are installed yet."; return; }
+  local pick; pick=$(dlg --menu "Wallpaper" "${items[@]}") || return
+  null-look wallpaper "$pick"
+}
+
+shortcuts() {
+  mkdir -p "$(dirname "$SC_CONF")"
+  get() { sed -n "s/^$1=//p" "$SC_CONF" 2>/dev/null | tail -n 1; }
+  local ask style choice newask
+  ask=$(get ask); ask=${ask:-true}
+  style=$(get icon_style); style=${style:-original}
+  choice=$(dlg --radiolist "Desktop shortcut icons" \
+    original "Original app icons (Steam looks like Steam)" "$(on "$style" original)" \
+    nullline "NullLine white (matches Null OS)" "$(on "$style" nullline)") || return
+  if dlg --yesno "When a new app is installed, ask whether to add it to the desktop?" \
+       --yes-label "Ask" --no-label "Don't ask"; then newask=true; else newask=false; fi
+  printf '[shortcuts]\nask=%s\nicon_style=%s\n' "$newask" "$choice" > "$SC_CONF"
+  null-shortcuts --restyle >/dev/null 2>&1
+  dlg --passivepopup "Saved" 3
+}
+
+while true; do
+  mode=$(lookget mode); icons=$(lookget icons)
+  pick=$(dlg --menu "What do you want to change?" \
+    mode      "Display mode (now: ${mode:-focus})" \
+    wallpaper "Wallpaper" \
+    icons     "Icon theme (now: ${icons:-follow})" \
+    packs     "Wallpaper and icon packs: add or remove" \
+    shortcuts "Desktop shortcuts") || exit 0
+  case $pick in
+    mode) display_mode ;;
+    wallpaper) wallpaper ;;
+    icons) icon_theme ;;
+    packs) packs ;;
+    shortcuts) shortcuts ;;
+  esac
+done

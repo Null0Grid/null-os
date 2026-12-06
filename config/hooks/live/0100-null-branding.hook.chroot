@@ -289,6 +289,49 @@ PY2
         > /etc/calamares/modules/finishedq.conf
       sed -i 's/^\( *\)- finished$/\1- finishedq/' $SC
     fi
+    # Look step (08): display mode + icon theme pages (Calamares packagechooser),
+    # then the nulllook job downloads the picked packs from Null0Grid/null-os-art
+    # once the new system is online (after the packages step).
+    if ls /usr/lib/*/calamares/modules/packagechooser >/dev/null 2>&1 \
+       && [ -d /usr/share/null-os/look/calamares ]; then
+      cp /usr/share/null-os/look/calamares/packagechooser-look*.conf /etc/calamares/modules/
+      python3 - "$SC" <<'PY3'
+import sys
+sc = sys.argv[1]
+text = open(sc).read()
+inst = ("- id: lookmode\n  module: packagechooser\n  config: packagechooser-lookmode.conf\n"
+        "- id: lookicons\n  module: packagechooser\n  config: packagechooser-lookicons.conf\n")
+if "id: lookmode" not in text:
+    if "instances:\n" in text:
+        text = text.replace("instances:\n", "instances:\n" + inst, 1)
+    else:
+        text = text.replace("sequence:", "instances:\n" + inst + "\nsequence:", 1)
+out, phase, shown, ran = [], None, False, False
+for ln in text.split("\n"):
+    st = ln.strip()
+    ind = ln[:len(ln) - len(ln.lstrip())]
+    if st.startswith("- show:"):
+        phase = "show"
+    elif st.startswith("- exec:"):
+        phase = "exec"
+    if phase == "show" and not shown and st in ("- netinstall", "- summary"):
+        out += [ind + "- packagechooser@lookmode", ind + "- packagechooser@lookicons"]
+        shown = True
+    if phase == "exec" and not ran and st == "- umount":
+        out.append(ind + "- nulllook")
+        ran = True
+    out.append(ln)
+    if phase == "exec" and not ran and st == "- packages":
+        out.append(ind + "- nulllook")
+        ran = True
+if "packagechooser@lookmode" not in text:
+    text = "\n".join(out)
+open(sc, "w").write(text)
+PY3
+    else
+      echo "WARNING: Calamares packagechooser module missing; no Look pages (installs keep Focus defaults)" >&2
+    fi
+
     echo "Calamares sequence:"; sed -n '/^sequence:/,/^branding/p' $SC
   else
     echo "WARNING: Calamares settings or null-extras missing; no Apps page" >&2

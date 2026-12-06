@@ -1,0 +1,145 @@
+#!/usr/bin/python3 -I
+"""null-look-pkg: install or remove Null OS wallpaper and icon packages (runs as root).
+
+Called by `null-look` through pkexec, and by the installer's Look step.
+
+    null-look-pkg install PACKAGE...   download from GitHub Releases, check SHA256, install
+    null-look-pkg remove PACKAGE...
+    null-look-pkg upgrade              update installed art packages to the newest release
+
+Only the packages named in /usr/share/null-os/look/catalog.json are accepted.
+Downloads come from Null0Grid/null-os-art releases over HTTPS; every file must
+match the size and SHA256 listed in that release's null-art.json.
+"""
+
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import urllib.request
+from pathlib import Path
+
+BASE = "https://github.com/Null0Grid/null-os-art/releases/latest/download/"
+CATALOG = Path("/usr/share/null-os/look/catalog.json")
+CACHE = Path("/var/cache/null-os/art")
+UA = "null-look/1.0 (Null OS)"
+
+
+def die(msg, code=1):
+    print(f"null-look-pkg: {msg}", file=sys.stderr)
+    sys.exit(code)
+
+
+def base_url():
+    # Test override; pkexec clears the environment, so users can't set it.
+    url = os.environ.get("NULL_ART_BASE", BASE)
+    if not url.endswith("/"):
+        url += "/"
+    if not (url.startswith("https://") or (url.startswith("file://") and "NULL_ART_BASE" in os.environ)):
+        die(f"refusing non-HTTPS source: {url}")
+    return url
+
+
+def fetch(url, dest=None):
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        if dest is None:
+            return r.read()
+        with open(dest, "wb") as f:
+            while chunk := r.read(1 << 20):
+                f.write(chunk)
+
+
+def known():
+    return set(json.loads(CATALOG.read_text())["packages"])
+
+
+def installed_version(pkg):
+    p = subprocess.run(["dpkg-query", "-W", "-f=${Status} ${Version}", pkg],
+                       capture_output=True, text=True)
+    parts = p.stdout.split()
+    return parts[-1] if p.returncode == 0 and "installed" in parts[:3] else None
+
+
+def manifest():
+    try:
+        return json.loads(fetch(base_url() + "null-art.json"))
+    except Exception as e:
+        die(f"can't download the package list ({e}). Check the internet connection.", 3)
+
+
+def download(m, pkgs):
+    CACHE.mkdir(parents=True, exist_ok=True)
+    files = []
+    for pkg in pkgs:
+        entry = m["packages"].get(pkg)
+        if not entry:
+            die(f"{pkg} is not in the current release")
+        dest = CACHE / Path(entry["file"]).name
+        ok = dest.exists() and dest.stat().st_size == entry["size"] and \
+            hashlib.sha256(dest.read_bytes()).hexdigest() == entry["sha256"]
+        if not ok:
+            print(f"downloading {entry['file']} ({entry['size'] / 1e6:.0f} MB)…", flush=True)
+            tmp = dest.with_suffix(".part")
+            try:
+                fetch(base_url() + entry["file"], tmp)
+            except Exception as e:
+                tmp.unlink(missing_ok=True)
+                die(f"download failed for {pkg}: {e}", 3)
+            digest = hashlib.sha256(tmp.read_bytes()).hexdigest()
+            if tmp.stat().st_size != entry["size"] or digest != entry["sha256"]:
+                tmp.unlink(missing_ok=True)
+                die(f"{pkg}: checksum mismatch, not installing", 4)
+            tmp.replace(dest)
+        files.append(str(dest))
+    return files
+
+
+def apt(*args):
+    env = dict(os.environ, DEBIAN_FRONTEND="noninteractive")
+    r = subprocess.run(["apt-get", "-y", "-q", *args], env=env)
+    if r.returncode:
+        die(f"apt-get {args[0]} failed", r.returncode)
+
+
+def main():
+    if os.geteuid() != 0:
+        die("must run as root (null-look uses pkexec for this)")
+    if len(sys.argv) < 2:
+        die(__doc__.strip(), 2)
+    cmd, pkgs = sys.argv[1], sys.argv[2:]
+    names = known()
+    bad = [p for p in pkgs if p not in names]
+    if bad:
+        die("not a Null OS art package: " + " ".join(bad), 2)
+
+    if cmd == "install":
+        if not pkgs:
+            die("name at least one package", 2)
+        files = download(manifest(), pkgs)
+        apt("install", "--no-install-recommends", *files)
+    elif cmd == "remove":
+        if not pkgs:
+            die("name at least one package", 2)
+        present = [p for p in pkgs if installed_version(p)]
+        if present:
+            apt("remove", *present)
+    elif cmd == "upgrade":
+        m = manifest()
+        newer = []
+        for p in sorted(names):
+            have = installed_version(p)
+            if have and p in m["packages"]:
+                if subprocess.run(["dpkg", "--compare-versions", m["version"], "gt", have]).returncode == 0:
+                    newer.append(p)
+        if newer:
+            apt("install", "--no-install-recommends", *download(m, newer))
+        else:
+            print("art packages are up to date")
+    else:
+        die(f"unknown command: {cmd}", 2)
+
+
+if __name__ == "__main__":
+    main()
