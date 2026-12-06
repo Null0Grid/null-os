@@ -1,0 +1,228 @@
+#!/usr/bin/python3 -I
+"""null-look: Null OS display modes, wallpapers and icon themes.
+
+    null-look status                      current mode, icon theme, installed packs
+    null-look list                        every wallpaper and icon pack
+    null-look mode focus|fun|whiteout     switch mode (downloads its packs if needed)
+    null-look icons follow|focus|fun|whiteout|original
+    null-look wallpaper <id>              e.g. Null-Focus-Circuit
+    null-look add PACKAGE...              e.g. null-wallpapers-anime
+    null-look remove PACKAGE...
+    null-look apply [--first-login]       re-apply the saved choices to this desktop
+
+Choices live in ~/.config/null-os/look.conf. Packages come from the
+Null0Grid/null-os-art releases and are installed through pkexec.
+"""
+
+import configparser
+import glob
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+CATALOG = json.loads(Path("/usr/share/null-os/look/catalog.json").read_text())["packages"]
+HELPER = "/usr/lib/null-os/null-look-pkg"
+CONF = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "null-os/look.conf"
+MODES = ("focus", "fun", "whiteout")
+ICONS = {"focus": "NullLine-Focus", "fun": "NullLine-Fun", "whiteout": "NullLine-Whiteout"}
+FALLBACK_WALLPAPER = "/usr/share/wallpapers/NullOS"
+
+
+# ---------- state ----------
+
+def load():
+    c = configparser.ConfigParser()
+    c.read(CONF)
+    if not c.has_section("look"):
+        c.add_section("look")
+    s = c["look"]
+    s.setdefault("mode", "focus")
+    s.setdefault("icons", "follow")
+    return c
+
+
+def save(c):
+    CONF.parent.mkdir(parents=True, exist_ok=True)
+    with open(CONF, "w") as f:
+        c.write(f)
+
+
+def installed(pkg):
+    p = subprocess.run(["dpkg-query", "-W", "-f=${Status}", pkg], capture_output=True, text=True)
+    return p.returncode == 0 and p.stdout.endswith("installed")
+
+
+def wallpaper_pkg(mode):
+    return f"null-wallpapers-{mode}"
+
+
+def icon_pkg(name):
+    return f"null-icons-{name}"
+
+
+def first_wallpaper(mode):
+    return CATALOG[wallpaper_pkg(mode)]["wallpapers"][0]["id"]
+
+
+def icon_theme(c):
+    choice = c["look"]["icons"]
+    mode = c["look"]["mode"]
+    if choice == "follow":
+        choice = mode
+    if choice == "original":
+        return "breeze-dark" if mode == "focus" else "breeze"
+    return ICONS[choice]
+
+
+def icon_choice_pkg(c):
+    choice = c["look"]["icons"]
+    choice = c["look"]["mode"] if choice == "follow" else choice
+    return icon_pkg(choice) if choice in ICONS else None
+
+
+# ---------- doing things ----------
+
+def run_helper(action, pkgs):
+    if not pkgs:
+        return True
+    cmd = [HELPER, action, *pkgs]
+    if os.geteuid() != 0:
+        cmd = ["pkexec", *cmd]
+    r = subprocess.run(cmd)
+    if r.returncode == 3:
+        notify("Couldn't download from GitHub. Check your internet connection and try again.")
+    return r.returncode == 0
+
+
+def notify(msg):
+    print(msg)
+    if shutil.which("notify-send") and (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        subprocess.run(["notify-send", "-a", "Null OS", "-i", "preferences-desktop-wallpaper", "Null OS look", msg],
+                       stderr=subprocess.DEVNULL)
+
+
+def set_wallpaper(wid):
+    path = f"/usr/share/wallpapers/{wid}"
+    if not os.path.isdir(path):
+        path = FALLBACK_WALLPAPER
+    if shutil.which("plasma-apply-wallpaperimage"):
+        subprocess.run(["plasma-apply-wallpaperimage", path], stdout=subprocess.DEVNULL)
+    # lock screen follows the desktop
+    if shutil.which("kwriteconfig6"):
+        subprocess.run(["kwriteconfig6", "--file", "kscreenlockerrc", "--group", "Greeter",
+                        "--group", "Wallpaper", "--group", "org.kde.image", "--group", "General",
+                        "--key", "Image", f"file://{path}"])
+
+
+def set_icons(theme):
+    tool = next(iter(glob.glob("/usr/lib/*/libexec/plasma-changeicons")
+                     + glob.glob("/usr/libexec/plasma-changeicons")), None)
+    if tool:
+        subprocess.run([tool, theme], stdout=subprocess.DEVNULL)
+    elif shutil.which("kwriteconfig6"):
+        subprocess.run(["kwriteconfig6", "--file", "kdeglobals", "--group", "Icons", "--key", "Theme", theme])
+
+
+def apply(c):
+    s = c["look"]
+    wp = s.get("wallpaper") or first_wallpaper(s["mode"])
+    set_wallpaper(wp)
+    set_icons(icon_theme(c))
+
+
+# ---------- commands ----------
+
+def cmd_status(c, _):
+    s = c["look"]
+    print(f"mode:       {s['mode']}")
+    print(f"icons:      {s['icons']}  ({icon_theme(c)})")
+    print(f"wallpaper:  {s.get('wallpaper') or first_wallpaper(s['mode'])}")
+    have = [p for p in CATALOG if installed(p)]
+    print("installed:  " + (", ".join(have) if have else "none"))
+
+
+def cmd_list(c, _):
+    for pkg, spec in CATALOG.items():
+        mark = "✓" if installed(pkg) else " "
+        print(f"[{mark}] {pkg:26} {spec['summary']}")
+        for w in spec.get("wallpapers", []):
+            print(f"      {w['id']:30} {w['name']}")
+
+
+def cmd_mode(c, args):
+    if len(args) != 1 or args[0] not in MODES:
+        sys.exit("usage: null-look mode focus|fun|whiteout")
+    s = c["look"]
+    s["mode"] = args[0]
+    s.pop("wallpaper", None)
+    need = [p for p in (wallpaper_pkg(args[0]), icon_choice_pkg(c)) if p and not installed(p)]
+    if not run_helper("install", need):
+        sys.exit(1)
+    save(c)
+    apply(c)
+    notify(f"{args[0].capitalize()} Mode is on.")
+
+
+def cmd_icons(c, args):
+    if len(args) != 1 or args[0] not in ("follow", "original", *ICONS):
+        sys.exit("usage: null-look icons follow|focus|fun|whiteout|original")
+    c["look"]["icons"] = args[0]
+    pkg = icon_choice_pkg(c)
+    if pkg and not installed(pkg) and not run_helper("install", [pkg]):
+        sys.exit(1)
+    save(c)
+    set_icons(icon_theme(c))
+
+
+def cmd_wallpaper(c, args):
+    ids = {w["id"] for spec in CATALOG.values() for w in spec.get("wallpapers", [])}
+    if len(args) != 1 or args[0] not in ids:
+        sys.exit("usage: null-look wallpaper <id>   (see: null-look list)")
+    c["look"]["wallpaper"] = args[0]
+    save(c)
+    set_wallpaper(args[0])
+
+
+def cmd_add(c, args):
+    sys.exit(0 if run_helper("install", args) else 1)
+
+
+def cmd_remove(c, args):
+    s = c["look"]
+    if wallpaper_pkg(s["mode"]) in args:
+        print(f"note: {wallpaper_pkg(s['mode'])} is the current mode's pack; the default Null OS wallpaper will be used")
+    ok = run_helper("remove", args)
+    apply(c)
+    sys.exit(0 if ok else 1)
+
+
+def cmd_apply(c, args):
+    s = c["look"]
+    if "--first-login" in args:
+        if not CONF.exists() or s.get("applied") == "yes":
+            return
+        missing = [p for p in (wallpaper_pkg(s["mode"]), icon_choice_pkg(c)) if p and not installed(p)]
+        if missing:
+            notify("Your wallpaper and icon packs couldn't be downloaded during install. "
+                   "Open Null OS Settings → Display mode to download them.")
+        s["applied"] = "yes"
+        save(c)
+    apply(c)
+
+
+COMMANDS = {"status": cmd_status, "list": cmd_list, "mode": cmd_mode, "icons": cmd_icons,
+            "wallpaper": cmd_wallpaper, "add": cmd_add, "remove": cmd_remove, "apply": cmd_apply}
+
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS:
+        print(__doc__.strip())
+        sys.exit(0 if len(sys.argv) > 1 and sys.argv[1] in ("-h", "--help") else 2)
+    COMMANDS[sys.argv[1]](load(), sys.argv[2:])
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,7 @@
+# Null OS: download and set up the display mode picked on the Look step.
+---
+type:       "job"
+name:       "nulllook"
+interface:  "python"
+script:     "main.py"
+weight:     5

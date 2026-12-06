@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Null OS look
+Comment=Applies the display mode picked in the installer (once)
+Exec=null-look apply --first-login
+OnlyShowIn=KDE;
+NoDisplay=true
+X-KDE-autostart-phase=2

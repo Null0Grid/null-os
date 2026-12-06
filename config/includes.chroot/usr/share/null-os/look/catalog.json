@@ -1,0 +1,51 @@
+{
+  "packages": {
+    "null-wallpapers-focus": {
+      "kind": "wallpapers", "mode": "focus",
+      "summary": "Null OS Focus Mode wallpapers (dark, Neon Lab)",
+      "wallpapers": [
+        {"id": "Null-Focus-Grid-Horizon", "name": "Grid Horizon", "land": "focus/16x9/01-grid-horizon.png", "port": "focus/vertical/01-grid-horizon-vertical.png"},
+        {"id": "Null-Focus-Circuit",      "name": "Circuit",      "land": "focus/16x9/02-circuit.png",      "port": "focus/vertical/02-circuit-vertical.png"},
+        {"id": "Null-Focus-Hex-Mesh",     "name": "Hex Mesh",     "land": "focus/16x9/03-hex-mesh.png"},
+        {"id": "Null-Focus-Signal-Rain",  "name": "Signal Rain",  "land": "focus/16x9/04-signal-rain.png",  "port": "focus/vertical/04-signal-rain-vertical.png"},
+        {"id": "Null-Focus-Contour",      "name": "Contour",      "land": "focus/16x9/05-contour.png"},
+        {"id": "Null-Focus-Glitch-Mark",  "name": "Glitch Mark",  "land": "focus/16x9/06-glitch-mark.png",  "port": "focus/vertical/06-glitch-mark-vertical.png"}
+      ]
+    },
+    "null-wallpapers-anime": {
+      "kind": "wallpapers", "mode": "focus",
+      "summary": "Null OS Focus Mode anime pack (optional)",
+      "wallpapers": [
+        {"id": "Null-Focus-Night-Shift", "name": "Night Shift", "land": "focus/anime/focus-anime-01-night-shift.png"},
+        {"id": "Null-Focus-Signal",      "name": "Signal",      "land": "focus/anime/focus-anime-02-signal.png"}
+      ]
+    },
+    "null-wallpapers-fun": {
+      "kind": "wallpapers", "mode": "fun",
+      "summary": "Null OS Fun Mode wallpapers (pastel light mode)",
+      "wallpapers": [
+        {"id": "Null-Fun-Pastel-Horizon", "name": "Pastel Horizon", "land": "fun/16x9/fun-01-pastel-horizon.png", "port": "fun/vertical/fun-01-pastel-horizon-vertical.png"},
+        {"id": "Null-Fun-Cotton-Candy",   "name": "Cotton Candy",   "land": "fun/16x9/fun-02-cotton-candy.png",   "port": "fun/vertical/fun-02-cotton-candy-vertical.png"},
+        {"id": "Null-Fun-Hex-Pop",        "name": "Hex Pop",        "land": "fun/16x9/fun-03-hex-pop.png",        "port": "fun/vertical/fun-03-hex-pop-vertical.png"},
+        {"id": "Null-Fun-Sprinkles",      "name": "Sprinkles",      "land": "fun/16x9/fun-04-sprinkles.png",      "port": "fun/vertical/fun-04-sprinkles-vertical.png"},
+        {"id": "Null-Fun-Pastel-Contour", "name": "Pastel Contour", "land": "fun/16x9/fun-05-pastel-contour.png", "port": "fun/vertical/fun-05-pastel-contour-vertical.png"},
+        {"id": "Null-Fun-Glitch-Pop",     "name": "Glitch Pop",     "land": "fun/16x9/fun-06-glitch-pop.png",     "port": "fun/vertical/fun-06-glitch-pop-vertical.png"}
+      ]
+    },
+    "null-wallpapers-whiteout": {
+      "kind": "wallpapers", "mode": "whiteout",
+      "summary": "Null OS Whiteout Mode wallpapers (black and white only)",
+      "wallpapers": [
+        {"id": "Null-Whiteout-Mono-Horizon",  "name": "Mono Horizon",  "land": "whiteout/16x9/whiteout-01-mono-horizon.png",  "port": "whiteout/vertical/whiteout-01-mono-horizon-vertical.png"},
+        {"id": "Null-Whiteout-Halftone",      "name": "Halftone",      "land": "whiteout/16x9/whiteout-02-halftone.png",      "port": "whiteout/vertical/whiteout-02-halftone-vertical.png"},
+        {"id": "Null-Whiteout-Mono-Hex",      "name": "Mono Hex",      "land": "whiteout/16x9/whiteout-03-mono-hex.png",      "port": "whiteout/vertical/whiteout-03-mono-hex-vertical.png"},
+        {"id": "Null-Whiteout-Ink-Sprinkles", "name": "Ink Sprinkles", "land": "whiteout/16x9/whiteout-04-ink-sprinkles.png", "port": "whiteout/vertical/whiteout-04-ink-sprinkles-vertical.png"},
+        {"id": "Null-Whiteout-Mono-Contour",  "name": "Mono Contour",  "land": "whiteout/16x9/whiteout-05-mono-contour.png",  "port": "whiteout/vertical/whiteout-05-mono-contour-vertical.png"},
+        {"id": "Null-Whiteout-Glitch-Ink",    "name": "Glitch Ink",    "land": "whiteout/16x9/whiteout-06-glitch-ink.png",    "port": "whiteout/vertical/whiteout-06-glitch-ink-vertical.png"}
+      ]
+    },
+    "null-icons-focus":    {"kind": "icons", "mode": "focus",    "theme": "NullLine-Focus",    "summary": "NullLine Focus app icons (white lines, for the dark Focus Mode)"},
+    "null-icons-fun":      {"kind": "icons", "mode": "fun",      "theme": "NullLine-Fun",      "summary": "NullLine Fun app icons (blue and pink on white tiles)"},
+    "null-icons-whiteout": {"kind": "icons", "mode": "whiteout", "theme": "NullLine-Whiteout", "summary": "NullLine Whiteout app icons (black lines only)"}
+  }
+}

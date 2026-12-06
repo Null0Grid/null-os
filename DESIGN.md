@@ -13,6 +13,29 @@ The decisions behind Null OS 1.2.1. Change this file first, then the build.
 | Neon rule | Neon only where it means something. Everything is quiet white or grey at rest; cyan marks what's live, hovered or selected |
 | Theme | Dark only (no light mode), like the other Null Grid apps |
 
+## Display modes
+
+| Mode | Status | Wallpapers | Icons |
+|---|---|---|---|
+| **Focus** | Default | Grid Horizon, Circuit, Hex Mesh, Signal Rain, Contour, Glitch Mark (+ optional Anime pack: Night Shift, Signal) | **NullLine Focus** (white lines; falls back to NullLine, then Breeze Dark) |
+| **Fun** | Experiment | Pastel Horizon, Cotton Candy, Hex Pop, Sprinkles, Pastel Contour, Glitch Pop | **NullLine Fun** (blue/pink on white tiles) |
+| **Whiteout** | Next step | Mono Horizon, Halftone, Mono Hex, Ink Sprinkles, Mono Contour, Glitch Ink | **NullLine Whiteout** (black lines) |
+
+The art is **not on the ISO**. It lives in [Null0Grid/null-os-art](https://github.com/Null0Grid/null-os-art)
+as 7 Debian packages (`null-wallpapers-focus|anime|fun|whiteout`, `null-icons-focus|fun|whiteout`)
+published as GitHub Releases with a `null-art.json` list of SHA256 checksums.
+
+- **Installer Look step** (two pages: mode, then icons) records the choice; the `nulllook` job
+  downloads the packs into the new system after the packages step. Offline installs keep the
+  built-in Null OS wallpaper and NullLine icons; the first login says how to download later.
+- **Null OS Settings** (`null-settings`): display mode, wallpaper, icon theme (follow mode /
+  NullLine Focus / Fun / Whiteout / Original = Breeze), add or remove any pack, desktop shortcuts.
+- **`null-look`** does the work for both (`status`, `list`, `mode`, `icons`, `wallpaper`, `add`,
+  `remove`, `apply`); package changes go through `pkexec /usr/lib/null-os/null-look-pkg`, which
+  only accepts the 7 known packages, downloads over HTTPS and refuses checksum mismatches.
+- Choices are per user in `~/.config/null-os/look.conf`.
+- Generators: `tools/art/` (see its README).
+
 ## The Null mark
 
 A ring crossed by two parallel slashes (echoes the Null Grid `//` family mark).
@@ -62,7 +85,7 @@ A ring crossed by two parallel slashes (echoes the Null Grid `//` family mark).
 | Minimal / Full | Like Ubuntu. **Minimal** (the default) is the Null OS desktop only: Plasma, Konsole, Null Grid, Null File, Ark, Spectacle, the zsh prompt and fastfetch. **Full** is ticked on the installer's **Apps** page (Calamares netinstall, downloads during install so the ISO stays small) or added later with **Null OS Extras** (`null-extras`), also in the live session. Full groups: Desktop apps (VLC, Gwenview, Okular), Discover + Flathub, VSCodium, Remote desktop (Remmina RDP/VNC), Network toolkit (Wireshark, nmap, tcpdump, mtr, iperf3, WireGuard...), Firewall (ufw), Office (LibreOffice), Docker + Podman, QEMU/KVM, VirtualBox 7.2, VS Code, Claude (Claude Desktop + Claude Code), NULL // PLAY, Tactical (Tor Browser, torsocks, proxychains, macchanger, firejail, mat2, BleachBit, OnionShare; OSINT: recon-ng, Sherlock, dnsrecon, dnsenum, fierce, Sublist3r, dnstwist, WhatWeb, wafw00f, exiftool), Homelab (Ansible, kubectl, Terraform), Programming (build tools, Python, Node.js, Go, Rust, Java, gh). One script defines the groups for both |
 | Architectures | **x64** (BIOS and UEFI) and **ARM64** (UEFI only: Apple Silicon Macs in UTM/Parallels, ARM servers and cloud VMs). Same system and apps; ARM64 has no VirtualBox (no Linux ARM build) and no Intel/AMD microcode. Built natively on GitHub's ARM64 runners (`ARCH=arm64 ./build.sh`) |
 | Null apps | Browser only for now (Notes, Drive, Scribe later) |
-| Desktop shortcuts | `null-shortcuts` asks "Add to desktop?" when a new app is installed (apt, Flatpak, Steam games); **Null OS Settings** picks Original or NullLine icons and turns the prompt on or off |
+| Desktop shortcuts | `null-shortcuts` asks "Add to desktop?" when a new app is installed (apt, Flatpak, Steam games); **Null OS Settings** picks Original or NullLine icons and turns the prompt on or off (Settings also holds display mode, wallpaper, icon theme and art packs) |
 
 ## System
 
@@ -88,7 +111,7 @@ Welcome → Location → Keyboard → Partitions → Users → **Edition** → *
 |---|---|
 | Edition | Minimal or Full (the existing netinstall page). Sets what the later steps preselect |
 | **Browser** (07) | One flat grid of 28 browsers, each with its real logo, no categories. Null Grid is always installed, locked, and the default. Full preselects Chrome, Brave, Zen, Tor Browser; Minimal preselects nothing else. Browsers with no ARM64 build are greyed out on ARM64 with an "x64" tag. Install step only (not in Null OS Extras) |
-| **Look** (08) | Display mode: Focus (default), Fun (experiment), Whiteout (coming next), each with a wallpaper preview. Icon theme: NullLine Focus, NullLine Fun, NullLine Whiteout or Original. The icon theme follows the display mode unless the user picks one. Both can be changed later in Null OS Settings |
+| **Look** (08) | Two pages. Mode: Focus (default), Focus + Anime pack, Fun (experiment), Whiteout (coming next), each with a wallpaper preview. Icons: match the mode (default), NullLine Focus, Fun, Whiteout or Original. The picked packs download from Null0Grid/null-os-art during install. All of it can be changed later in Null OS Settings |
 | **Apps** (09) | Checklist with the Edition's picks ticked: Code (VS Code, VSCodium), AI (Claude, ChatGPT preview, Ollama), Office and notes (LibreOffice, Obsidian), Creative (GIMP, Inkscape, Krita, DaVinci Resolve x64), Network and tools (Docker + Compose, Remmina, Wireshark, VirtualBox x64), Proton (VPN, Pass, Mail), Media (VLC). No Adobe (no Linux version) |
 | **Experimental** (10) | Early Null projects, each its own package and removable: **Null//Short** (arrow-code launcher, on by default) and **NULL // PLAY** (Gamer Mode). Tyler stays hidden here |
 | **Security** (11) | Switches for firewall (block incoming except SSH), SSH server (root login stays off) and automatic security updates; optional SSH public key pasted into the user's authorized_keys |
